@@ -524,12 +524,13 @@ wheels = [
 
 [[package]]
 name = "fastcs"
-version = "0.14.3.dev2+g78fa05d77"
-source = { git = "https://github.com/DiamondLightSource/fastcs.git?branch=allow-colons-in-pv#78fa05d777baeb66748e515842711004c22533f0" }
+version = "0.14.5"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aioserial" },
     { name = "fastapi", extra = ["standard"] },
     { name = "ipython" },
+    { name = "jinja2" },
     { name = "loguru" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
@@ -538,19 +539,23 @@ dependencies = [
     { name = "ruamel-yaml" },
     { name = "stdio-socket" },
 ]
+sdist = { url = "https://files.pythonhosted.org/packages/d2/c2/dbda80166badfa47b36cd19dbb8b83d533237a15d48cf6e38db25ad14745/fastcs-0.14.5.tar.gz", hash = "sha256:91bf761c5cb0febb0e31d55c76d9e9b5c48b487eeff5b89b3c720eb2bd12e433", size = 424645, upload-time = "2026-11-24T12:13:13.35Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f7/63/ffd14848a6ffc8c19b59a666e9032ef9655717332431661bfcb094af5fb9/fastcs-0.14.5-py3-none-any.whl", hash = "sha256:8835d3cf2cf211519b765f8c7526c8d81f8d811c0c53bf505c55a3415e7f6384", size = 98116, upload-time = "2026-11-24T12:13:12.208Z" },
+]
+
+[package.optional-dependencies]
+epicsca = [
+    { name = "pvi" },
+    { name = "softioc" },
+]
 
 [[package]]
 name = "fastcs-ximc"
 source = { editable = "." }
 dependencies = [
-    { name = "fastcs" },
+    { name = "fastcs", extra = ["epicsca"] },
     { name = "libximc" },
-    { name = "pvi" },
-    { name = "pytest-asyncio" },
-    { name = "python-dotenv" },
-    { name = "softioc" },
-    { name = "stdio-socket" },
-    { name = "typer" },
 ]
 
 [package.dev-dependencies]
@@ -558,6 +563,7 @@ dev = [
     { name = "pre-commit" },
     { name = "pyright" },
     { name = "pytest" },
+    { name = "pytest-asyncio" },
     { name = "pytest-cov" },
     { name = "ruff" },
     { name = "tox-uv" },
@@ -566,14 +572,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "fastcs", git = "https://github.com/DiamondLightSource/fastcs.git?branch=allow-colons-in-pv" },
+    { name = "fastcs", extras = ["epicsca"], specifier = "~=0.14.5" },
     { name = "libximc", specifier = "==3.0.2" },
-    { name = "pvi", specifier = "~=0.14.4" },
-    { name = "pytest-asyncio", specifier = ">=1.3.0" },
-    { name = "python-dotenv", specifier = ">=1.2.1" },
-    { name = "softioc", specifier = "==4.7.1" },
-    { name = "stdio-socket", specifier = ">=1.3.1" },
-    { name = "typer", specifier = ">=0.20.0" },
 ]
 
 [package.metadata.requires-dev]
@@ -581,6 +581,7 @@ dev = [
     { name = "pre-commit" },
     { name = "pyright" },
     { name = "pytest" },
+    { name = "pytest-asyncio" },
     { name = "pytest-cov" },
     { name = "ruff" },
     { name = "tox-uv" },
