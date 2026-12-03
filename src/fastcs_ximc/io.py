@@ -7,7 +7,7 @@ from typing import Any
 
 from fastcs.attributes import AttributeIO, AttributeIORef, AttrR, AttrW
 
-from .device import XimcDevice
+from .connection import XimcConnection
 
 
 @dataclass
@@ -38,13 +38,13 @@ class XimcSettingsIORef(AttributeIORef):
 class XimcSettingsIO(AttributeIO[Any, XimcSettingsIORef]):
     """Reads and writes libximc struct fields for `XimcSettingsIORef` attributes."""
 
-    def __init__(self, device: XimcDevice) -> None:
+    def __init__(self, connection: XimcConnection) -> None:
         super().__init__()
-        self._device = device
+        self._connection = connection
 
     async def update(self, attr: AttrR[Any, XimcSettingsIORef]) -> None:
         ref = attr.io_ref
-        raw = await self._device.read_field(ref.group, ref.field)
+        raw = await self._connection.read_field(ref.group, ref.field)
         if ref.bit is not None:
             await attr.update(bool(int(raw) & ref.bit))
         else:
@@ -53,9 +53,11 @@ class XimcSettingsIO(AttributeIO[Any, XimcSettingsIORef]):
     async def send(self, attr: AttrW[Any, XimcSettingsIORef], value: Any) -> None:
         ref = attr.io_ref
         if ref.bit is not None:
-            await self._device.write_bit(ref.group, ref.field, ref.bit, bool(value))
+            await self._connection.write_bit(ref.group, ref.field, ref.bit, bool(value))
         else:
-            await self._device.write_field(ref.group, ref.field, _to_device(value, ref))
+            await self._connection.write_field(
+                ref.group, ref.field, _to_device(value, ref)
+            )
 
 
 def _to_datatype(raw: Any, scale: float, attr: AttrR[Any, XimcSettingsIORef]) -> Any:

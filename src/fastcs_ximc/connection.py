@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T")
 
 
-class XimcDevice:
+class XimcConnection:
     """Serialised, non-blocking access to one libximc ``Axis``.
 
     Every libximc call is a blocking ctypes call over a serial link, so calls
@@ -75,7 +75,7 @@ class XimcDevice:
 
         Usage::
 
-            position = await device.call(lambda axis: axis.get_position())
+            position = await connection.call(lambda axis: axis.get_position())
         """
         async with self._lock:
             return await asyncio.to_thread(func, self.axis)

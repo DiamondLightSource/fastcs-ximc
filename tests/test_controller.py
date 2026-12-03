@@ -8,8 +8,8 @@ import pytest
 
 from fastcs_ximc import (
     MotionInhibitedError,
+    XimcConnection,
     XimcController,
-    XimcDevice,
     XimcOptions,
 )
 
@@ -34,57 +34,57 @@ async def _wait_until(predicate, timeout: float = 5.0) -> None:
     raise AssertionError(f"Condition not met within {timeout}s")
 
 
-class TestXimcDevice:
+class TestXimcConnection:
     async def test_open_creates_state_file(self, device_uri):
         path = Path(device_uri.removeprefix("xi-emu://"))
         assert not path.exists()
 
-        device = XimcDevice(device_uri)
-        await device.open()
+        connection = XimcConnection(device_uri)
+        await connection.open()
         try:
             assert path.exists()
-            assert device.is_open
+            assert connection.is_open
         finally:
-            await device.close()
+            await connection.close()
 
-        assert not device.is_open
+        assert not connection.is_open
 
     async def test_axis_raises_before_open(self, device_uri):
         with pytest.raises(RuntimeError, match="is not open"):
-            _ = XimcDevice(device_uri).axis
+            _ = XimcConnection(device_uri).axis
 
     async def test_close_before_open_is_a_no_op(self, device_uri):
         """`XimcController.connect` closes first; that must be free when unopened."""
-        device = XimcDevice(device_uri)
+        connection = XimcConnection(device_uri)
 
-        await device.close()
+        await connection.close()
 
-        assert not device.is_open
+        assert not connection.is_open
 
-    async def test_open_is_idempotent(self, device):
-        handle = device.axis
-        await device.open()
-        assert device.axis is handle
+    async def test_open_is_idempotent(self, connection):
+        handle = connection.axis
+        await connection.open()
+        assert connection.axis is handle
 
-    async def test_read_field(self, device):
-        assert await device.read_field("position", "Position") == 0
-        assert await device.read_field("move", "Speed") == 1000
+    async def test_read_field(self, connection):
+        assert await connection.read_field("position", "Position") == 0
+        assert await connection.read_field("move", "Speed") == 1000
 
-    async def test_write_field_round_trips(self, device):
-        await device.write_field("move", "Speed", 750)
-        assert await device.read_field("move", "Speed") == 750
+    async def test_write_field_round_trips(self, connection):
+        await connection.write_field("move", "Speed", 750)
+        assert await connection.read_field("move", "Speed") == 750
 
-    async def test_write_field_preserves_other_fields(self, device):
+    async def test_write_field_preserves_other_fields(self, connection):
         """A write must read-modify-write; libximc rejects partial structs."""
-        accel = await device.read_field("move", "Accel")
+        accel = await connection.read_field("move", "Accel")
 
-        await device.write_field("move", "Speed", 321)
+        await connection.write_field("move", "Speed", 321)
 
-        assert await device.read_field("move", "Accel") == accel
-        assert await device.read_field("move", "Speed") == 321
+        assert await connection.read_field("move", "Accel") == accel
+        assert await connection.read_field("move", "Speed") == 321
 
-    async def test_call_runs_against_the_handle(self, device):
-        position = await device.call(lambda axis: axis.get_position())
+    async def test_call_runs_against_the_handle(self, connection):
+        position = await connection.call(lambda axis: axis.get_position())
         assert position.Position == 0
 
 
@@ -99,13 +99,13 @@ class TestAttributes:
         assert controller.speed.get() == 600
 
     async def test_temperature_is_scaled_to_degrees(self, controller):
-        raw = await controller.device.read_field("status", "CurT")
+        raw = await controller.connection.read_field("status", "CurT")
         await _refresh(controller.temperature)
         assert controller.temperature.get() == pytest.approx(raw / 10)
 
     async def test_power_voltage_is_scaled_to_volts(self, controller):
         """Upwr is in tens of mV. It drifts between reads, so allow tolerance."""
-        raw = await controller.device.read_field("status", "Upwr")
+        raw = await controller.connection.read_field("status", "Upwr")
         await _refresh(controller.power_voltage)
 
         volts = controller.power_voltage.get()
@@ -129,7 +129,9 @@ class TestMotion:
         await controller.position_demand.put(2000)
 
         async def arrived() -> bool:
-            return await controller.device.read_field("position", "Position") == 2000
+            return (
+                await controller.connection.read_field("position", "Position") == 2000
+            )
 
         await _wait_until(arrived)
 
@@ -162,7 +164,7 @@ class TestMotion:
         await controller.stop()
 
         async def stopped() -> bool:
-            status = await controller.device.call(lambda axis: axis.get_status())
+            status = await controller.connection.call(lambda axis: axis.get_status())
             return not (status.MvCmdSts & ximc.MvcmdStatus.MVCMD_RUNNING)
 
         await _wait_until(stopped)
@@ -173,7 +175,7 @@ class TestMotion:
 
         await controller.zero()
 
-        assert await controller.device.read_field("position", "Position") == 0
+        assert await controller.connection.read_field("position", "Position") == 0
 
 
 class TestMarkedPosition:
@@ -192,7 +194,7 @@ class TestMarkedPosition:
 
     async def test_mark_does_not_move_the_stage(self, controller):
         await controller.mark_position()
-        assert await controller.device.read_field("position", "Position") == 0
+        assert await controller.connection.read_field("position", "Position") == 0
 
     async def test_move_to_mark_returns_to_the_mark(self, controller):
         await controller.position_demand.put(800)
@@ -238,7 +240,7 @@ class TestBitFields:
 
         await controller.limits_use_encoder.put(True)
 
-        assert await controller.device.read_field("edges", "LeftBorder") == -3000
+        assert await controller.connection.read_field("edges", "LeftBorder") == -3000
 
 
 class TestSettingsGroups:
@@ -269,7 +271,7 @@ class TestSettingsGroups:
         """CriticalT is in tenths of a degree on the wire."""
         await controller.critical_temperature.put(75.0)
 
-        assert await controller.device.read_field("secure", "CriticalT") == 750
+        assert await controller.connection.read_field("secure", "CriticalT") == 750
         await _refresh(controller.critical_temperature)
         assert controller.critical_temperature.get() == pytest.approx(75.0)
 
@@ -345,7 +347,7 @@ class TestMotionInhibit:
         with pytest.raises(MotionInhibitedError):
             await controller.move_to_mark()
 
-        assert await controller.device.read_field("position", "Position") == 0
+        assert await controller.connection.read_field("position", "Position") == 0
 
     async def test_demands_are_rejected_while_inhibited(self, controller):
         await controller.motion_inhibit.put(True)
@@ -353,7 +355,7 @@ class TestMotionInhibit:
         with pytest.raises(MotionInhibitedError):
             await controller.position_demand.put(1000)
 
-        assert await controller.device.read_field("position", "Position") == 0
+        assert await controller.connection.read_field("position", "Position") == 0
 
     async def test_stop_still_works_while_inhibited(self, controller):
         await controller.motion_inhibit.put(True)
@@ -398,7 +400,7 @@ class TestDirection:
         await controller.jog_reverse()
 
         async def gone_negative() -> bool:
-            return await controller.device.read_field("position", "Position") < 0
+            return await controller.connection.read_field("position", "Position") < 0
 
         await _wait_until(gone_negative)
         await controller.stop()
@@ -424,19 +426,21 @@ class TestLifecycle:
         await controller.connect()
 
         assert controller._connected
-        assert controller.device.is_open
+        assert controller.connection.is_open
         await controller.disconnect()
 
     async def test_connect_can_be_called_again(self, options):
         """A reconnect loop calls connect() repeatedly, not disconnect+connect."""
         controller = XimcController(options)
         await controller.connect()
-        handle = controller.device.axis
+        handle = controller.connection.axis
 
         await controller.connect()
 
-        assert controller.device.is_open
-        assert controller.device.axis is not handle  # a fresh handle, not the stale one
+        assert controller.connection.is_open
+        assert (
+            controller.connection.axis is not handle
+        )  # a fresh handle, not the stale one
         assert controller._connected
         await controller.disconnect()
 
@@ -448,14 +452,14 @@ class TestLifecycle:
         async def _raise() -> None:
             raise OSError("device went away")
 
-        monkeypatched = controller.device.close
-        controller.device.close = _raise  # type: ignore[method-assign]
+        monkeypatched = controller.connection.close
+        controller.connection.close = _raise  # type: ignore[method-assign]
         try:
             await controller.connect()
         finally:
-            controller.device.close = monkeypatched  # type: ignore[method-assign]
+            controller.connection.close = monkeypatched  # type: ignore[method-assign]
 
-        assert controller.device.is_open
+        assert controller.connection.is_open
         await controller.disconnect()
 
     async def test_identity_is_read_during_connect(self, options):
@@ -481,10 +485,10 @@ class TestLifecycle:
     async def test_disconnect_closes_the_device(self, options):
         controller = XimcController(options)
         await controller.connect()
-        assert controller.device.is_open
+        assert controller.connection.is_open
 
         await controller.disconnect()
-        assert not controller.device.is_open
+        assert not controller.connection.is_open
 
     async def test_every_io_ref_resolves_to_a_real_libximc_field(self, controller):
         """Guards against typos in the (group, field) table."""
@@ -492,16 +496,16 @@ class TestLifecycle:
             if not attr.has_io_ref():
                 continue
             ref = attr.io_ref
-            value = await controller.device.read_field(ref.group, ref.field)
+            value = await controller.connection.read_field(ref.group, ref.field)
             assert value is not None, f"{name} -> {ref.group}.{ref.field}"
 
 
 async def _position_is(controller: XimcController, expected: int) -> bool:
-    return await controller.device.read_field("position", "Position") == expected
+    return await controller.connection.read_field("position", "Position") == expected
 
 
 async def _position_exceeds(controller: XimcController, threshold: int) -> bool:
-    position = await controller.device.read_field("position", "Position")
+    position = await controller.connection.read_field("position", "Position")
     assert isinstance(position, int)
     return position > threshold
 
