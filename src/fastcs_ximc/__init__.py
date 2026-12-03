@@ -8,16 +8,16 @@
 
 from ._version import __version__
 from .config import XimcOptions
+from .connection import XimcConnection
 from .controller import MotionInhibitedError, XimcController
-from .device import XimcDevice
 from .io import XimcSettingsIO, XimcSettingsIORef
 from .utils import DeviceNotFoundError, enumerate_device_uris, patch_strict_flags
 
 __all__ = [
     "DeviceNotFoundError",
     "MotionInhibitedError",
+    "XimcConnection",
     "XimcController",
-    "XimcDevice",
     "XimcOptions",
     "XimcSettingsIO",
     "XimcSettingsIORef",

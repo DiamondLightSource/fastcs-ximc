@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 import pytest_asyncio
 
-from fastcs_ximc import XimcController, XimcDevice, XimcOptions
+from fastcs_ximc import XimcConnection, XimcController, XimcOptions
 
 
 @pytest.fixture
@@ -24,12 +24,12 @@ def options(device_uri: str) -> XimcOptions:
 
 
 @pytest_asyncio.fixture
-async def device(device_uri: str):
-    """An open `XimcDevice` backed by a virtual device."""
-    device = XimcDevice(device_uri)
-    await device.open()
-    yield device
-    await device.close()
+async def connection(device_uri: str):
+    """An open `XimcConnection` to a virtual device."""
+    connection = XimcConnection(device_uri)
+    await connection.open()
+    yield connection
+    await connection.close()
 
 
 @pytest_asyncio.fixture

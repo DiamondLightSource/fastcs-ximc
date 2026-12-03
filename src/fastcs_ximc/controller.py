@@ -14,7 +14,7 @@ from fastcs.datatypes import Bool, Float, Int, String
 from fastcs.methods import command
 
 from .config import XimcOptions
-from .device import XimcDevice
+from .connection import XimcConnection
 from .io import XimcSettingsIO, XimcSettingsIORef
 
 logger = logging.getLogger(__name__)
@@ -52,9 +52,9 @@ class XimcController(Controller):
 
     def __init__(self, options: XimcOptions) -> None:
         self._options = options
-        self._device = XimcDevice(options.device_uri)
+        self._connection = XimcConnection(options.device_uri)
 
-        super().__init__(ios=[XimcSettingsIO(self._device)])
+        super().__init__(ios=[XimcSettingsIO(self._connection)])
 
         period = options.poll_period
 
@@ -605,31 +605,31 @@ class XimcController(Controller):
         self.egu.add_on_update_callback(self._refresh_units)
 
     @property
-    def device(self) -> XimcDevice:
-        """The underlying async device wrapper."""
-        return self._device
+    def connection(self) -> XimcConnection:
+        """The async wrapper around the libximc handle."""
+        return self._connection
 
     async def connect(self) -> None:
         """Open the device and read the identity that cannot change."""
 
         try:
-            await self._device.close()
+            await self._connection.close()
         except Exception:
             logger.warning("Ignoring failure to close a stale handle for %s", self.path)
 
-        await self._device.open()
+        await self._connection.open()
 
-        await self.device_uri.update(self._device.uri)
+        await self.device_uri.update(self._connection.uri)
         await self.serial_number.update(
-            await self._device.call(lambda axis: axis.get_serial_number())
+            await self._connection.call(lambda axis: axis.get_serial_number())
         )
-        info = await self._device.call(lambda axis: axis.get_device_information())
+        info = await self._connection.call(lambda axis: axis.get_device_information())
         await self.firmware_version.update(f"{info.Major}.{info.Minor}.{info.Release}")
 
         await super().connect()
 
     async def disconnect(self) -> None:
-        await self._device.close()
+        await self._connection.close()
         await super().disconnect()
 
     # --- Unit conversion ----------------------------------------------------
@@ -669,12 +669,12 @@ class XimcController(Controller):
     async def _move_absolute(self, value: int) -> None:
         self._check_motion_allowed()
         logger.info("Moving %s to absolute position %d", self.path, value)
-        await self._device.call(lambda axis: axis.command_move(value, 0))
+        await self._connection.call(lambda axis: axis.command_move(value, 0))
 
     async def _move_relative(self, value: int) -> None:
         self._check_motion_allowed()
         logger.info("Moving %s by %d steps", self.path, value)
-        await self._device.call(lambda axis: axis.command_movr(value, 0))
+        await self._connection.call(lambda axis: axis.command_movr(value, 0))
 
     async def _put_position_demand(self, attr: AttrW[int, Any], value: int) -> None:
         await self._move_absolute(value)
@@ -690,24 +690,24 @@ class XimcController(Controller):
     @command(group="Motion")
     async def stop(self) -> None:
         """Stop immediately, ignoring the ramp."""
-        await self._device.call(lambda axis: axis.command_stop())
+        await self._connection.call(lambda axis: axis.command_stop())
 
     @command(group="Motion")
     async def soft_stop(self) -> None:
         """Stop using the deceleration ramp."""
-        await self._device.call(lambda axis: axis.command_sstp())
+        await self._connection.call(lambda axis: axis.command_sstp())
 
     @command(group="Motion")
     async def jog_forward(self) -> None:
         """Jog forward until stopped."""
         self._check_motion_allowed()
-        await self._device.call(lambda axis: axis.command_right())
+        await self._connection.call(lambda axis: axis.command_right())
 
     @command(group="Motion")
     async def jog_reverse(self) -> None:
         """Jog reverse until stopped."""
         self._check_motion_allowed()
-        await self._device.call(lambda axis: axis.command_left())
+        await self._connection.call(lambda axis: axis.command_left())
 
     @command(group="Motion")
     async def tweak_forward(self) -> None:
@@ -723,12 +723,12 @@ class XimcController(Controller):
     async def loft(self) -> None:
         """Perform a backlash compensation move."""
         self._check_motion_allowed()
-        await self._device.call(lambda axis: axis.command_loft())
+        await self._connection.call(lambda axis: axis.command_loft())
 
     @command(group="Position")
     async def mark_position(self) -> None:
         """Mark the current position."""
-        position = int(await self._device.read_field("position", "Position"))
+        position = int(await self._connection.read_field("position", "Position"))
         logger.info("Marking position %d for %s", position, self.path)
         await self.marked_position.put(position, sync_setpoint=True)
 
@@ -741,33 +741,33 @@ class XimcController(Controller):
     async def home(self) -> None:
         """Move to the home position."""
         self._check_motion_allowed()
-        await self._device.call(lambda axis: axis.command_home())
+        await self._connection.call(lambda axis: axis.command_home())
 
     @command(group="Homing")
     async def home_and_zero(self) -> None:
         """Home, then zero the position."""
         self._check_motion_allowed()
-        await self._device.call(lambda axis: axis.command_homezero())
+        await self._connection.call(lambda axis: axis.command_homezero())
 
     @command(group="Homing")
     async def zero(self) -> None:
         """Set the current position to zero."""
-        await self._device.call(lambda axis: axis.command_zero())
+        await self._connection.call(lambda axis: axis.command_zero())
 
     @command(group="Device")
     async def power_off(self) -> None:
         """Remove holding current from windings."""
-        await self._device.call(lambda axis: axis.command_power_off())
+        await self._connection.call(lambda axis: axis.command_power_off())
 
     @command(group="Device")
     async def save_settings_to_flash(self) -> None:
         """Save settings to controller flash."""
-        await self._device.call(lambda axis: axis.command_save_settings())
+        await self._connection.call(lambda axis: axis.command_save_settings())
 
     @command(group="Device")
     async def read_settings_from_flash(self) -> None:
         """Load settings from controller flash."""
-        await self._device.call(lambda axis: axis.command_read_settings())
+        await self._connection.call(lambda axis: axis.command_read_settings())
 
 
 def _egu(egu: str) -> Float:

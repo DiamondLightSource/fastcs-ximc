@@ -284,7 +284,7 @@ recomputed from an `add_on_update_callback` on each of their inputs, so they
 follow the poll loop without adding device traffic.
 
 **Blocking calls run off the event loop.** Every libximc call is a blocking
-ctypes call over a serial link, so `XimcDevice` dispatches them to a worker
+ctypes call over a serial link, so `XimcConnection` dispatches them to a worker
 thread behind a lock — the device handle is not safe for concurrent use.
 
 **Strict flag enums are patched at open.** libximc models bitmask fields as

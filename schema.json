@@ -109,46 +109,6 @@
       "title": "EpicsGUIOptions",
       "type": "object"
     },
-    "EpicsPVAOptions": {
-      "additionalProperties": false,
-      "description": "PVAccess-specific options.\n\nCurrently empty: present so ``epicspva:`` survives in fastcs.yaml as the\ntransport discriminator key. Reserved for future PVA-specific knobs.",
-      "properties": {},
-      "title": "EpicsPVAOptions",
-      "type": "object"
-    },
-    "EpicsPVATransport": {
-      "additionalProperties": false,
-      "description": "PV access transport.",
-      "properties": {
-        "epicspva": {
-          "$ref": "#/$defs/EpicsPVAOptions"
-        },
-        "docs": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/EpicsDocsOptions"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "gui": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/EpicsGUIOptions"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        }
-      },
-      "title": "EpicsPVATransport",
-      "type": "object"
-    },
     "RestServerOptions": {
       "properties": {
         "host": {
@@ -257,9 +217,6 @@
         "anyOf": [
           {
             "$ref": "#/$defs/EpicsCATransport"
-          },
-          {
-            "$ref": "#/$defs/EpicsPVATransport"
           },
           {
             "$ref": "#/$defs/RestTransport"
