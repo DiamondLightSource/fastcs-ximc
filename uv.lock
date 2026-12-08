@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.14'",
@@ -524,7 +524,7 @@ wheels = [
 
 [[package]]
 name = "fastcs"
-version = "0.14.5"
+version = "0.15.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aioserial" },
@@ -539,9 +539,9 @@ dependencies = [
     { name = "ruamel-yaml" },
     { name = "stdio-socket" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d2/c2/dbda80166badfa47b36cd19dbb8b83d533237a15d48cf6e38db25ad14745/fastcs-0.14.5.tar.gz", hash = "sha256:91bf761c5cb0febb0e31d55c76d9e9b5c48b487eeff5b89b3c720eb2bd12e433", size = 424645, upload-time = "2026-11-24T12:13:13.35Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/21/65/65db5edd88afb6819aa70fbdb80cbebfe2ebb36f726d6c327ec330da2dad/fastcs-0.15.0.tar.gz", hash = "sha256:fcc8c91371d32281b3d76fdf7004a7879581ab9e119d020c8fb5547cf4023297", size = 437713, upload-time = "2026-12-08T16:10:42.237Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f7/63/ffd14848a6ffc8c19b59a666e9032ef9655717332431661bfcb094af5fb9/fastcs-0.14.5-py3-none-any.whl", hash = "sha256:8835d3cf2cf211519b765f8c7526c8d81f8d811c0c53bf505c55a3415e7f6384", size = 98116, upload-time = "2026-11-24T12:13:12.208Z" },
+    { url = "https://files.pythonhosted.org/packages/cb/07/3a98afddc8c82af5c6db807634b239cdab26ad7a4faf9094da98e2f14d3a/fastcs-0.15.0-py3-none-any.whl", hash = "sha256:34fcadee62f688867d160f8804ac8af8d788d41f4baff7a50a2063af99427483", size = 105389, upload-time = "2026-12-08T16:10:40.792Z" },
 ]
 
 [package.optional-dependencies]
@@ -572,7 +572,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "fastcs", extras = ["epicsca"], specifier = "~=0.14.5" },
+    { name = "fastcs", extras = ["epicsca"], specifier = "~=0.15.0" },
     { name = "libximc", specifier = "==3.0.2" },
 ]
 
