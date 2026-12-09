@@ -13,7 +13,7 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
 ]
 description = "FastCS support for XIMC motion controllers"
-dependencies = ["fastcs[epicsca]~=0.14.5", "libximc==3.0.2"]
+dependencies = ["fastcs[epicsca]~=0.15.0", "libximc==3.0.2"]
 dynamic = ["version"]
 license.file = "LICENSE"
 readme = "README.md"
