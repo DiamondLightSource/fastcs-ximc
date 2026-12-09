@@ -6,7 +6,6 @@ import libximc.highlevel as ximc
 from fastcs import ONCE
 from fastcs.attributes import AttrR, AttrRW, AttrW
 from fastcs.controllers import Controller
-from fastcs.datatypes import Bool, Float, Int, String
 from fastcs.logging import logger as _logger
 from fastcs.methods import command
 
@@ -42,123 +41,142 @@ class XimcController(Controller):
 
         # --- Position -------------------------------------------------------
         self.position = AttrR(
-            Int(units=STEPS),
+            int,
+            units=STEPS,
             io_ref=_ref("position", "Position", period),
             group="Position",
             description="Current position in steps",
         )
         self.position_microsteps = AttrR(
-            Int(),
+            int,
             io_ref=_ref("position", "uPosition", period),
             group="Position",
             description="Position fraction in microsteps",
         )
         self.encoder_position = AttrR(
-            Int(),
+            int,
             io_ref=_ref("position", "EncPosition", period),
             group="Position",
             description="Position reported by the encoder",
         )
         self.position_demand = AttrW(
-            Int(units=STEPS),
+            int,
+            units=STEPS,
             group="Position",
             description="Move to this absolute position in steps",
         )
         self.relative_move = AttrW(
-            Int(units=STEPS),
+            int,
+            units=STEPS,
             group="Position",
             description="Relative move in steps",
         )
 
         # --- Engineering units ----------------------------------------------
         self.egu = AttrRW(
-            String(),
+            str,
             group="Units",
             initial_value=DEFAULT_EGU,
             description="Engineering unit name",
         )
         self.motor_resolution = AttrRW(
-            _egu_per_step(DEFAULT_EGU),
+            float,
+            precision=6,
+            units=f"{DEFAULT_EGU}/step",
             group="Units",
             initial_value=1.0,
             description="Engineering units per step",
         )
         self.user_offset = AttrRW(
-            _egu(DEFAULT_EGU),
+            float,
+            precision=4,
+            units=DEFAULT_EGU,
             group="Units",
             initial_value=0.0,
             description="Offset from dial to user position",
         )
         self.user_position = AttrR(
-            _egu(DEFAULT_EGU),
+            float,
+            precision=4,
+            units=DEFAULT_EGU,
             group="Position",
             description="Current position in engineering units",
         )
         self.user_demand = AttrW(
-            _egu(DEFAULT_EGU),
+            float,
+            precision=4,
+            units=DEFAULT_EGU,
             group="Position",
             description="Move to this position in EGU",
         )
 
         # --- Mark -----------------------------------------------------------
         self.marked_position = AttrRW(
-            Int(units=STEPS),
+            int,
+            units=STEPS,
             group="Position",
             description="Marked position in steps",
         )
 
         # --- Motion ---------------------------------------------------------
         self.speed = AttrRW(
-            Int(units=STEPS_PER_SECOND),
+            int,
+            units=STEPS_PER_SECOND,
             io_ref=_ref("move", "Speed", period),
             group="Motion",
             description="Target speed in steps/s",
         )
         self.acceleration = AttrRW(
-            Int(units="steps/s^2"),
+            int,
+            units="steps/s^2",
             io_ref=_ref("move", "Accel", period),
             group="Motion",
             description="Acceleration in steps/s^2",
         )
         self.deceleration = AttrRW(
-            Int(units="steps/s^2"),
+            int,
+            units="steps/s^2",
             io_ref=_ref("move", "Decel", period),
             group="Motion",
             description="Deceleration in steps/s^2",
         )
         self.antiplay_speed = AttrRW(
-            Int(units=STEPS_PER_SECOND),
+            int,
+            units=STEPS_PER_SECOND,
             io_ref=_ref("move", "AntiplaySpeed", period),
             group="Motion",
             description="Backlash compensation speed, steps/s",
         )
         self.tweak_step = AttrRW(
-            Int(units=STEPS),
+            int,
+            units=STEPS,
             group="Motion",
             initial_value=1,
             description="Step size for a tweak move",
         )
         self.motion_inhibit = AttrRW(
-            Bool(),
+            bool,
             group="Motion",
             description="Reject all move requests while set",
         )
 
         # --- Limits ---------------------------------------------------------
         self.low_limit = AttrRW(
-            Int(units=STEPS),
+            int,
+            units=STEPS,
             io_ref=_ref("edges", "LeftBorder", period),
             group="Limits",
             description="Soft limit in the reverse direction",
         )
         self.high_limit = AttrRW(
-            Int(units=STEPS),
+            int,
+            units=STEPS,
             io_ref=_ref("edges", "RightBorder", period),
             group="Limits",
             description="Soft limit in the forward direction",
         )
         self.stop_at_low_limit = AttrRW(
-            Bool(),
+            bool,
             io_ref=_ref(
                 "edges", "BorderFlags", period, bit=ximc.BorderFlags.BORDER_STOP_LEFT
             ),
@@ -166,7 +184,7 @@ class XimcController(Controller):
             description="Stop when the low soft limit is hit",
         )
         self.stop_at_high_limit = AttrRW(
-            Bool(),
+            bool,
             io_ref=_ref(
                 "edges", "BorderFlags", period, bit=ximc.BorderFlags.BORDER_STOP_RIGHT
             ),
@@ -174,7 +192,7 @@ class XimcController(Controller):
             description="Stop when the high soft limit is hit",
         )
         self.limits_use_encoder = AttrRW(
-            Bool(),
+            bool,
             io_ref=_ref(
                 "edges", "BorderFlags", period, bit=ximc.BorderFlags.BORDER_IS_ENCODER
             ),
@@ -182,13 +200,13 @@ class XimcController(Controller):
             description="Soft limits are in encoder counts",
         )
         self.swap_limit_switches = AttrRW(
-            Bool(),
+            bool,
             io_ref=_ref("edges", "EnderFlags", period, bit=ximc.EnderFlags.ENDER_SWAP),
             group="Limits",
             description="Limit switches are wired swapped",
         )
         self.switch_1_active_low = AttrRW(
-            Bool(),
+            bool,
             io_ref=_ref(
                 "edges", "EnderFlags", period, bit=ximc.EnderFlags.ENDER_SW1_ACTIVE_LOW
             ),
@@ -196,7 +214,7 @@ class XimcController(Controller):
             description="Limit switch input 1 is active low",
         )
         self.switch_2_active_low = AttrRW(
-            Bool(),
+            bool,
             io_ref=_ref(
                 "edges", "EnderFlags", period, bit=ximc.EnderFlags.ENDER_SW2_ACTIVE_LOW
             ),
@@ -206,43 +224,46 @@ class XimcController(Controller):
 
         # --- Homing ---------------------------------------------------------
         self.home_fast_speed = AttrRW(
-            Int(units=STEPS_PER_SECOND),
+            int,
+            units=STEPS_PER_SECOND,
             io_ref=_ref("home", "FastHome", period),
             group="Homing",
             description="Speed of the first homing move",
         )
         self.home_slow_speed = AttrRW(
-            Int(units=STEPS_PER_SECOND),
+            int,
+            units=STEPS_PER_SECOND,
             io_ref=_ref("home", "SlowHome", period),
             group="Homing",
             description="Speed of the precise homing move",
         )
         self.home_offset = AttrRW(
-            Int(units=STEPS),
+            int,
+            units=STEPS,
             io_ref=_ref("home", "HomeDelta", period),
             group="Homing",
             description="Steps to move after the home switch",
         )
         self.home_forward_first = AttrRW(
-            Bool(),
+            bool,
             io_ref=_ref("home", "HomeFlags", period, bit=ximc.HomeFlags.HOME_DIR_FIRST),
             group="Homing",
             description="First homing move goes forward",
         )
         self.home_second_move = AttrRW(
-            Bool(),
+            bool,
             io_ref=_ref("home", "HomeFlags", period, bit=ximc.HomeFlags.HOME_MV_SEC_EN),
             group="Homing",
             description="Do the second, precise homing move",
         )
         self.home_use_fast_algorithm = AttrRW(
-            Bool(),
+            bool,
             io_ref=_ref("home", "HomeFlags", period, bit=ximc.HomeFlags.HOME_USE_FAST),
             group="Homing",
             description="Use the fast homing algorithm",
         )
         self.home_flags = AttrRW(
-            Int(),
+            int,
             io_ref=_ref("home", "HomeFlags", period),
             group="Homing",
             description="Raw homing behaviour bitmask",
@@ -250,7 +271,7 @@ class XimcController(Controller):
 
         # --- Status ---------------------------------------------------------
         self.moving = AttrR(
-            Bool(),
+            bool,
             io_ref=_ref(
                 "status", "MvCmdSts", period, bit=ximc.MvcmdStatus.MVCMD_RUNNING
             ),
@@ -258,67 +279,76 @@ class XimcController(Controller):
             description="A move command is running",
         )
         self.move_command_error = AttrR(
-            Bool(),
+            bool,
             io_ref=_ref("status", "MvCmdSts", period, bit=ximc.MvcmdStatus.MVCMD_ERROR),
             group="Status",
             description="The last move command failed",
         )
         self.homed = AttrR(
-            Bool(),
+            bool,
             io_ref=_ref("status", "Flags", period, bit=ximc.StateFlags.STATE_IS_HOMED),
             group="Status",
             description="Device has completed a homing move",
         )
         self.alarm = AttrR(
-            Bool(),
+            bool,
             io_ref=_ref("status", "Flags", period, bit=ximc.StateFlags.STATE_ALARM),
             group="Status",
             description="Device is in an alarm state",
         )
         self.status_flags = AttrR(
-            Int(),
+            int,
             io_ref=_ref("status", "Flags", period),
             group="Status",
             description="Raw device state bitmask",
         )
         self.temperature = AttrR(
-            Float(prec=1, units="degC"),
+            float,
+            precision=1,
+            units="degC",
             io_ref=_ref("status", "CurT", period, scale=TENTHS_OF_DEGREE),
             group="Status",
             description="Controller temperature in degrees C",
         )
         self.power_voltage = AttrR(
-            Float(prec=2, units="V"),
+            float,
+            precision=2,
+            units="V",
             io_ref=_ref("status", "Upwr", period, scale=TENS_OF_MILLIVOLTS),
             group="Status",
             description="Power supply voltage in V",
         )
         self.power_current = AttrR(
-            Int(units="mA"),
+            int,
+            units="mA",
             io_ref=_ref("status", "Ipwr", period),
             group="Status",
             description="Power supply current in mA",
         )
         self.usb_voltage = AttrR(
-            Float(prec=2, units="V"),
+            float,
+            precision=2,
+            units="V",
             io_ref=_ref("status", "Uusb", period, scale=TENS_OF_MILLIVOLTS),
             group="Status",
             description="USB supply voltage in V",
         )
         self.usb_current = AttrR(
-            Int(units="mA"),
+            int,
+            units="mA",
             io_ref=_ref("status", "Iusb", period),
             group="Status",
             description="USB supply current in mA",
         )
         self.current_speed = AttrR(
-            Int(units=STEPS_PER_SECOND),
+            int,
+            units=STEPS_PER_SECOND,
             io_ref=_ref("status", "CurSpeed", period),
             group="Status",
             description="Speed the motor is actually moving at",
         )
         self.at_low_limit = AttrR(
-            Bool(),
+            bool,
             io_ref=_ref(
                 "status", "GPIOFlags", period, bit=ximc.GPIOFlags.STATE_LEFT_EDGE
             ),
@@ -326,7 +356,7 @@ class XimcController(Controller):
             description="Low-end limit switch is active",
         )
         self.at_high_limit = AttrR(
-            Bool(),
+            bool,
             io_ref=_ref(
                 "status", "GPIOFlags", period, bit=ximc.GPIOFlags.STATE_RIGHT_EDGE
             ),
@@ -334,32 +364,35 @@ class XimcController(Controller):
             description="High-end limit switch is active",
         )
         self.following_error = AttrR(
-            Int(units=STEPS),
+            int,
+            units=STEPS,
             group="Status",
             description="Step count minus encoder position",
         )
 
         # --- Engine ---------------------------------------------------------
         self.microstep_mode = AttrRW(
-            Int(),
+            int,
             io_ref=_ref("engine", "MicrostepMode", period),
             group="Engine",
             description="Microstep division mode",
         )
         self.nominal_voltage = AttrRW(
-            Int(),
+            int,
             io_ref=_ref("engine", "NomVoltage", period),
             group="Engine",
             description="Nominal motor voltage in tens of mV",
         )
         self.nominal_current = AttrRW(
-            Int(units="mA"),
+            int,
+            units="mA",
             io_ref=_ref("engine", "NomCurrent", period),
             group="Engine",
             description="Nominal motor current in mA",
         )
         self.nominal_speed = AttrRW(
-            Int(units=STEPS_PER_SECOND),
+            int,
+            units=STEPS_PER_SECOND,
             io_ref=_ref("engine", "NomSpeed", period),
             group="Engine",
             description="Nominal motor speed in steps/s",
@@ -367,31 +400,35 @@ class XimcController(Controller):
 
         # --- Power ----------------------------------------------------------
         self.hold_current = AttrRW(
-            Int(units="%"),
+            int,
+            units="%",
             io_ref=_ref("power", "HoldCurrent", period),
             group="Power",
             description="Holding current, % of nominal",
         )
         self.current_reduction_delay = AttrRW(
-            Int(units="ms"),
+            int,
+            units="ms",
             io_ref=_ref("power", "CurrReductDelay", period),
             group="Power",
             description="Delay before reducing to hold current",
         )
         self.power_off_delay = AttrRW(
-            Int(units="s"),
+            int,
+            units="s",
             io_ref=_ref("power", "PowerOffDelay", period),
             group="Power",
             description="Delay before powering the windings off",
         )
         self.current_set_time = AttrRW(
-            Int(units="ms"),
+            int,
+            units="ms",
             io_ref=_ref("power", "CurrentSetTime", period),
             group="Power",
             description="Ramp time when changing current",
         )
         self.current_reduction_enabled = AttrRW(
-            Bool(),
+            bool,
             io_ref=_ref(
                 "power", "PowerFlags", period, bit=ximc.PowerFlags.POWER_REDUCT_ENABLED
             ),
@@ -399,7 +436,7 @@ class XimcController(Controller):
             description="Reduce to hold current when idle",
         )
         self.power_off_enabled = AttrRW(
-            Bool(),
+            bool,
             io_ref=_ref(
                 "power", "PowerFlags", period, bit=ximc.PowerFlags.POWER_OFF_ENABLED
             ),
@@ -407,7 +444,7 @@ class XimcController(Controller):
             description="Power the windings off when idle",
         )
         self.smooth_current_set = AttrRW(
-            Bool(),
+            bool,
             io_ref=_ref(
                 "power", "PowerFlags", period, bit=ximc.PowerFlags.POWER_SMOOTH_CURRENT
             ),
@@ -417,25 +454,26 @@ class XimcController(Controller):
 
         # --- Feedback -------------------------------------------------------
         self.feedback_type = AttrRW(
-            Int(),
+            int,
             io_ref=_ref("feedback", "FeedbackType", period),
             group="Feedback",
             description="Feedback source, 1=encoder 4=EMF 5=none",
         )
         self.encoder_counts_per_turn = AttrRW(
-            Int(),
+            int,
             io_ref=_ref("feedback", "CountsPerTurn", period),
             group="Feedback",
             description="Encoder counts per motor revolution",
         )
         self.steps_per_turn = AttrRW(
-            Int(units=STEPS),
+            int,
+            units=STEPS,
             io_ref=_ref("feedback", "IPS", period),
             group="Feedback",
             description="Motor steps per revolution",
         )
         self.encoder_reverse = AttrRW(
-            Bool(),
+            bool,
             io_ref=_ref(
                 "feedback",
                 "FeedbackFlags",
@@ -448,49 +486,61 @@ class XimcController(Controller):
 
         # --- Protection -----------------------------------------------------
         self.critical_temperature = AttrRW(
-            Float(prec=1, units="degC"),
+            float,
+            precision=1,
+            units="degC",
             io_ref=_ref("secure", "CriticalT", period, scale=TENTHS_OF_DEGREE),
             group="Protection",
             description="Alarm above this temperature",
         )
         self.critical_power_voltage = AttrRW(
-            Float(prec=2, units="V"),
+            float,
+            precision=2,
+            units="V",
             io_ref=_ref("secure", "CriticalUpwr", period, scale=TENS_OF_MILLIVOLTS),
             group="Protection",
             description="Alarm above this supply voltage",
         )
         self.low_power_voltage_off = AttrRW(
-            Float(prec=2, units="V"),
+            float,
+            precision=2,
+            units="V",
             io_ref=_ref("secure", "LowUpwrOff", period, scale=TENS_OF_MILLIVOLTS),
             group="Protection",
             description="Power off below this supply voltage",
         )
         self.critical_power_current = AttrRW(
-            Int(units="mA"),
+            int,
+            units="mA",
             io_ref=_ref("secure", "CriticalIpwr", period),
             group="Protection",
             description="Alarm above this supply current",
         )
         self.critical_usb_voltage = AttrRW(
-            Float(prec=2, units="V"),
+            float,
+            precision=2,
+            units="V",
             io_ref=_ref("secure", "CriticalUusb", period, scale=TENS_OF_MILLIVOLTS),
             group="Protection",
             description="Alarm above this USB voltage",
         )
         self.minimum_usb_voltage = AttrRW(
-            Float(prec=2, units="V"),
+            float,
+            precision=2,
+            units="V",
             io_ref=_ref("secure", "MinimumUusb", period, scale=TENS_OF_MILLIVOLTS),
             group="Protection",
             description="Alarm below this USB voltage",
         )
         self.critical_usb_current = AttrRW(
-            Int(units="mA"),
+            int,
+            units="mA",
             io_ref=_ref("secure", "CriticalIusb", period),
             group="Protection",
             description="Alarm above this USB current",
         )
         self.alarm_on_overheat = AttrRW(
-            Bool(),
+            bool,
             io_ref=_ref(
                 "secure",
                 "Flags",
@@ -501,7 +551,7 @@ class XimcController(Controller):
             description="Alarm when the driver overheats",
         )
         self.low_voltage_protection = AttrRW(
-            Bool(),
+            bool,
             io_ref=_ref(
                 "secure", "Flags", period, bit=ximc.SecureFlags.LOW_UPWR_PROTECTION
             ),
@@ -509,13 +559,13 @@ class XimcController(Controller):
             description="Power off on low supply voltage",
         )
         self.h_bridge_alert = AttrRW(
-            Bool(),
+            bool,
             io_ref=_ref("secure", "Flags", period, bit=ximc.SecureFlags.H_BRIDGE_ALERT),
             group="Protection",
             description="Trip on an H-bridge fault",
         )
         self.alarm_on_limit_misset = AttrRW(
-            Bool(),
+            bool,
             io_ref=_ref(
                 "secure",
                 "Flags",
@@ -526,7 +576,7 @@ class XimcController(Controller):
             description="Alarm on swapped limit switches",
         )
         self.sticky_alarm = AttrRW(
-            Bool(),
+            bool,
             io_ref=_ref(
                 "secure", "Flags", period, bit=ximc.SecureFlags.ALARM_FLAGS_STICKING
             ),
@@ -536,38 +586,38 @@ class XimcController(Controller):
 
         # --- Device information ---------------------------------------------
         self.manufacturer = AttrR(
-            String(),
+            str,
             io_ref=_ref("device_information", "Manufacturer", ONCE),
             group="Device",
         )
         self.product_description = AttrR(
-            String(),
+            str,
             io_ref=_ref("device_information", "ProductDescription", ONCE),
             group="Device",
         )
         self.controller_name = AttrR(
-            String(),
+            str,
             io_ref=_ref("controller_name", "ControllerName", ONCE),
             group="Device",
             description="User-assigned controller name",
         )
         self.stage_name = AttrR(
-            String(),
+            str,
             io_ref=_ref("stage_name", "PositionerName", ONCE),
             group="Device",
             description="User-assigned stage name",
         )
         self.serial_number = AttrR(
-            Int(), group="Device", description="Controller serial number"
+            int, group="Device", description="Controller serial number"
         )
         self.firmware_version = AttrR(
-            String(), group="Device", description="Controller firmware version"
+            str, group="Device", description="Controller firmware version"
         )
         self.device_uri = AttrR(
-            String(), group="Device", description="libximc URI of this device"
+            str, group="Device", description="libximc URI of this device"
         )
         self.axis_description = AttrRW(
-            String(),
+            str,
             group="Device",
             description="Label for this axis, set by the user",
         )
@@ -639,10 +689,12 @@ class XimcController(Controller):
 
     async def _refresh_units(self, egu: str) -> None:
         """Push a new engineering unit name onto the attributes that carry it."""
-        self.user_position.update_datatype(_egu(egu))
-        self.user_demand.update_datatype(_egu(egu))
-        self.user_offset.update_datatype(_egu(egu))
-        self.motor_resolution.update_datatype(_egu_per_step(egu))
+        self.user_position.update_meta({**self.user_position.meta, "units": egu})
+        self.user_demand.update_meta({**self.user_demand.meta, "units": egu})
+        self.user_offset.update_meta({**self.user_offset.meta, "units": egu})
+        self.motor_resolution.update_meta(
+            {**self.motor_resolution.meta, "units": f"{egu}/step"}
+        )
 
     # --- Move handlers ------------------------------------------------------
 
@@ -752,16 +804,6 @@ class XimcController(Controller):
     async def read_settings_from_flash(self) -> None:
         """Load settings from controller flash."""
         await self._connection.call(lambda axis: axis.command_read_settings())
-
-
-def _egu(egu: str) -> Float:
-    """Datatype for a position or offset in engineering units."""
-    return Float(prec=4, units=egu)
-
-
-def _egu_per_step(egu: str) -> Float:
-    """Datatype for a scale factor from steps to engineering units."""
-    return Float(prec=6, units=f"{egu}/step")
 
 
 def _ref(
