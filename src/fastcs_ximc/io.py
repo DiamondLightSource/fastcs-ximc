@@ -49,7 +49,7 @@ class XimcSettingsIO(AttributeIO[Any, XimcSettingsIORef]):
 
 def _to_datatype(raw: Any, scale: float, attr: AttrR[Any, XimcSettingsIORef]) -> Any:
     """Coerce a raw libximc value, which may be an enum member, to the datatype."""
-    dtype = attr.datatype.dtype
+    dtype = attr.dtype
     if dtype is bool:
         return bool(raw)
     if dtype is str:

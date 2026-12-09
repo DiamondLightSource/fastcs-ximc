@@ -211,13 +211,13 @@ class TestEngineeringUnits:
         with pytest.raises(ValueError, match="motor_resolution is zero"):
             controller.to_steps(1.0)
 
-    async def test_egu_name_propagates_to_the_datatypes(self, controller):
+    async def test_egu_name_propagates_to_the_metadata(self, controller):
         await controller.egu.put("mm")
 
-        assert controller.user_position.datatype.units == "mm"
-        assert controller.user_demand.datatype.units == "mm"
-        assert controller.user_offset.datatype.units == "mm"
-        assert controller.motor_resolution.datatype.units == "mm/step"
+        assert controller.user_position.meta["units"] == "mm"
+        assert controller.user_demand.meta["units"] == "mm"
+        assert controller.user_offset.meta["units"] == "mm"
+        assert controller.motor_resolution.meta["units"] == "mm/step"
 
     async def test_following_error_tracks_the_encoder(self, controller):
         await _refresh(controller.position)
