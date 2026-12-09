@@ -228,6 +228,12 @@ class TestEngineeringUnits:
             "group": "Position",
             "description": "Current position in engineering units",
         }
+        assert controller.motor_resolution.meta == {
+            "units": "mm/step",
+            "precision": 6,
+            "group": "Units",
+            "description": "Engineering units per step",
+        }
 
     async def test_following_error_tracks_the_encoder(self, controller):
         await _refresh(controller.position)
